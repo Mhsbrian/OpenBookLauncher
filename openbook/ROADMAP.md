@@ -1,8 +1,17 @@
 # OpenBook Launcher roadmap
 
-As of 2026-11-03 (ANAL-352; M2 revised in ANAL-364). The goal is a desktop launcher that feels made for a laptop: quiet by default, fast
+As of 2026-11-28 (ANAL-354). The goal is a desktop launcher that feels made for a laptop: quiet by default, fast
 from the keyboard, precise with a touchpad, and designed to the same standard as the rest of OpenBook. Each item is
 one pull request with its VM test. Order within a milestone is the order of work. The owner reorders freely.
+
+## Where it stands
+
+| Milestone | State |
+|---|---|
+| M1: desktop basics | Done. In OpenBook 0.1.0-preview.3 (2026-11-06), which builds this fork at `99804150` |
+| M2: high design | Done. In the same release |
+| Desks | Items 16 and 17 are on `main` (`7ad1b79b`), and OpenBook's `main` builds them; no published release has them yet. Items 18 to 21 are next |
+| M3: smarter, without Google services | Not started |
 
 Legend: **code** = new code in this fork; **flag** = AOSP 17 already has the code behind a flag that OpenBook keeps off
 (turned on in OpenBook's value set, tested here); **value** = a resource value (OpenBook's Launcher3 RRO or here).
@@ -39,6 +48,23 @@ The design is OpenBook's `docs/launcher-design.md` (ANAL-364): every token, stat
 | 11 | **Context menus restyled:** desktop right-click (wallpaper, widgets, display, launcher settings) and taskbar icon menus (pin, new window, close all windows) | code | Both menus are AOSP 17's Compose popup, so one restyle reaches both (design §4) |
 | 12 | **Motion pass:** one set of durations and curves for open, minimize, restore and panel transitions | code | One `OpenBookMotion` object, the same tokens as Quire's `Motion`: `spring.panel` 500/0.90, `spring.settle` 700/0.90, `spring.tick` 1400/0.70, `duration.fade` 120 ms, `duration.hover` 100/150 ms, `duration.exit` 150 ms (menus 100 ms). Geometry on springs, opacity and colour on durations; Remove animations makes every one a cut. The taskbar's states, the All Apps panel and its cells, the menus, a desk's view popups (AOSP's `ArrowPopup`, 200/233 ms), the tooltip, Overview's hover lift (`spring.settle`), the launcher's ALL_APPS state (AOSP 500/100 ms) and the Compose popup's springs all take it. A window's open, minimize and restore are WM Shell's (SystemUI), so matching them is a separate OpenBook change (design §7) |
 
+## Desks: changing desks like changing spaces
+
+Added on 2026-11-04 from the owner's use of the laptop (ANAL-354), and worked before M3. The items are numbered after
+M3's, so that earlier numbers keep their meaning. A desk is a whole screen: its wallpaper, the desktop and its windows
+move together, and the taskbar stays put. The design is OpenBook's `docs/launcher-design.md` §5.4.
+
+| # | Item | Kind | Notes |
+|---|---|---|---|
+| 16 | **Four-finger swipe** slides to the neighbouring desk | code | Done (#17). Desks keep a fixed order (the order they were made): fingers to the left go to the desk on the right, and nothing moves at either end. From the home screen a swipe brings back the last desk. AOSP 17's four-finger swipe is quick switch, which walks Recents in most-recent order. AOSP's consumer stays on the lock screen, a system dialog, screen pinning and a blocked task |
+| 17 | **Swipe up for All Apps** opens the panel once, following the fingers | code | Done (#18). The panel rides the launcher's own transition, so it follows a reversal before the fingers lift |
+| 18 | **Finish the desk swipe:** reversing mid-swipe takes the switch back; the first and last desk stretch a little and spring back; the keyboard shortcuts (Ctrl+Meta+[ and ]) use the same slide | code | Today a swipe commits once it starts, and the shortcuts keep WM Shell's own transition |
+| 19 | **Desk indicator:** a row of dots above the taskbar while desks change, which then fades out | code | |
+| 20 | **A taskbar click goes to the window's desk** when the app's window is on another desk | code | |
+| 21 | **Overview with a desk row:** every desk in a row at the top, the current desk's windows spread out below; drag a window onto a desk to move it, click a desk to go to it | code | Builds on item 10 |
+
+Rejected: a page turn between desks (2026-11-04).
+
 ## M3: smarter, without Google services
 
 | # | Item | Kind | Notes |
@@ -47,8 +73,26 @@ The design is OpenBook's `docs/launcher-design.md` (ANAL-364): every token, stat
 | 14 | **Suggestions** from local usage only, never sent anywhere | code | `UsageStatsManager` |
 | 15 | **Desktop files and folders** on the home screen | code | |
 
+## Known gaps
+
+- **Tab after closing All Apps at 960 × 600 dp** doesn't reach the taskbar (ANAL-374). Seen in a VM only; the cause
+  isn't found. The same steps at 1280 × 800 dp in that VM work.
+- **Enter in All Apps' search** opens the top hit in the panel (item 9). AOSP's sheet, which external displays and the
+  transient taskbar still use, opens nothing, as in AOSP 17.
+- **Deferred from M2:** All Apps' 4 dp scroll bar (AOSP's fast scroller stays), the matched search prefix in weight
+  650, and `enable_recents_window_blur` for Overview on an external display.
+- **Not measured on hardware yet:** the blur budgets of design §8 on the Radeon 890M (taskbar, All Apps, menus and
+  Overview's backdrop), and frame pacing at 120 Hz. Items 16 and 17 were checked on the laptop from screen recordings,
+  which don't show pacing.
+- **Untested:** RTL, a touchscreen, external displays, the transient taskbar and work profiles.
+- **Window open, minimize and restore** are WM Shell's transitions, not the launcher's. Putting them on the motion
+  tokens is an OpenBook change (ANAL-375).
+
 ## Tests
 
 - Every item: a QEMU run of the G14 image with the new `Launcher3QuickStep`, with screenshots and a crash-buffer check
   posted on the issue. Behaviour items also get an adb-driven check (taps, keys, `dumpsys activity` state).
-- The laptop gets the launcher through a numbered OpenBook release, never a direct push.
+- The laptop gets the launcher through a numbered OpenBook release. While a gesture or a motion is being tuned
+  (2026-11-04), a test build may go on the laptop over adb as an app update, so it can be judged on the real touchpad
+  and screen. It comes off again (`adb uninstall com.android.launcher3`) before the next image update, because an app
+  update with the image's version code would hide the image's launcher.
