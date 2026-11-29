@@ -411,6 +411,10 @@
 
     <!-- Intentionally empty so we can override -->
     <style name="BaseIcon.Workspace" parent="BaseIcon.Workspace.Shadows">
+        <!-- OpenBook: a desktop name takes the home screen's text colour, which is dark on a wallpaper that allows
+             dark text (HomeScreenElementTheme). AOSP's c89c227a3e replaced this attribute in BaseIconUnBounded with
+             a fixed white, which is unreadable on a light wallpaper. -->
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
     </style>
 
     <!-- Theme for the popup container -->
