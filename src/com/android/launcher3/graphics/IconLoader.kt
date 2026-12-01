@@ -39,6 +39,7 @@ import com.android.launcher3.icons.cache.CacheLookupFlag
 import com.android.launcher3.icons.cache.CachedObjectCachingLogic.loadFullResIcon
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
+import com.android.launcher3.openbook.iconpack.ChosenIconDrawable
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.shortcuts.ShortcutKey
 import com.android.launcher3.shortcuts.ShortcutRequest
@@ -122,6 +123,11 @@ constructor(
         }
 
         if (mainIcon == null) {
+            return null
+        }
+        // OpenBook: a pack's or a chosen icon is drawn as it was made, never on a plate; the drag
+        // keeps the icon's own picture instead of springing layers (OpenBookIcons).
+        if (mainIcon is ChosenIconDrawable) {
             return null
         }
         var result: AdaptiveIconDrawable =

@@ -54,6 +54,7 @@ import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.LauncherAppSingleton;
 import com.android.launcher3.deviceprofile.parser.GridOption;
 import com.android.launcher3.graphics.theme.ThemePreference;
+import com.android.launcher3.openbook.iconpack.IconPackPaths;
 import com.android.launcher3.preview.PreviewLifecycleObserver;
 import com.android.launcher3.preview.PreviewSurfaceRenderer;
 import com.android.launcher3.shapes.IconShapeModel;
@@ -158,6 +159,8 @@ public class GridCustomizationsProxy implements ProxyProvider {
     private final ThemePreference mThemePreference;
     private final LauncherPrefs mPrefs;
     private final InvariantDeviceProfile mIdp;
+    // OpenBook: icon packs and one app's icon (docs/theme-engine.md §6.1 in OpenBook).
+    private final IconPackPaths mIconPaths;
 
     @Inject
     protected GridCustomizationsProxy(
@@ -165,12 +168,14 @@ public class GridCustomizationsProxy implements ProxyProvider {
             ThemePreference themePreference,
             LauncherPrefs prefs,
             InvariantDeviceProfile idp,
-            DaggerSingletonTracker lifeCycle
+            DaggerSingletonTracker lifeCycle,
+            IconPackPaths iconPaths
     ) {
         mContext = context;
         mThemePreference = themePreference;
         mPrefs = prefs;
         mIdp = idp;
+        mIconPaths = iconPaths;
         lifeCycle.addCloseable(() -> mActivePreviews.forEach(PreviewLifecycleObserver::binderDied));
     }
 
@@ -183,6 +188,9 @@ public class GridCustomizationsProxy implements ProxyProvider {
         }
         if (path == null) {
             return null;
+        }
+        if (mIconPaths.handles(path)) {
+            return mIconPaths.query(path);
         }
 
         switch (path) {
@@ -287,6 +295,9 @@ public class GridCustomizationsProxy implements ProxyProvider {
     }
 
     public int handleUpdate(@NonNull String path, ContentValues values, @Nullable Bundle extras) {
+        if (mIconPaths.handles(path)) {
+            return mIconPaths.update(path, values);
+        }
         switch (path) {
             case KEY_DEFAULT_GRID: {
                 String gridName = values.getAsString(KEY_NAME);
@@ -320,6 +331,12 @@ public class GridCustomizationsProxy implements ProxyProvider {
                 return UPDATE_SETTING_SUCCESS;
             case ICON_THEMED:
             case SET_ICON_THEMED: {
+                // OpenBook: Wallpaper & style names the style when the launcher may draw a pack.
+                String style = values.getAsString(IconPackPaths.KEY_PICKER_STYLE);
+                if (style != null) {
+                    return mIconPaths.setPickerStyle(style)
+                            ? UPDATE_SETTING_SUCCESS : UPDATE_SETTING_FAILURE;
+                }
                 if (values.getAsBoolean(BOOLEAN_VALUE)) {
                     mThemePreference.setValue(MONO_THEME_VALUE);
                 } else {
@@ -337,6 +354,11 @@ public class GridCustomizationsProxy implements ProxyProvider {
             default:
                 return UPDATE_SETTING_FAILURE;
         }
+    }
+
+    /** OpenBook: the icon paths, for what the provider serves as files. */
+    public IconPackPaths getIconPaths() {
+        return mIconPaths;
     }
 
     @Override

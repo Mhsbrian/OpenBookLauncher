@@ -149,6 +149,19 @@
             </intent-filter>
         </activity>
 
+        <!-- OpenBook: Home settings › Icons, icon packs and one app's icon (OpenBookIcons). -->
+        <activity
+            android:name="com.android.launcher3.openbook.iconpack.IconsSettingsActivity"
+            android:label="@string/openbook_icons_title"
+            android:theme="@android:style/Theme.DeviceDefault.Settings"
+            android:exported="false"
+            android:autoRemoveFromRecents="true" />
+        <activity
+            android:name="com.android.launcher3.openbook.iconpack.AppIconsActivity"
+            android:label="@string/openbook_app_icon_header"
+            android:theme="@android:style/Theme.DeviceDefault.Settings"
+            android:exported="false"
+            android:autoRemoveFromRecents="true" />
         <provider
             android:name="com.android.launcher3.testing.TestInformationProvider"
             android:authorities="${applicationId}.TestInfo"

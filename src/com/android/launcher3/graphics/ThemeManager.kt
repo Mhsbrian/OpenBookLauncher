@@ -37,6 +37,7 @@ import com.android.launcher3.icons.DotRenderer.IconShapeInfo
 import com.android.launcher3.icons.GraphicsUtils.generateIconShape
 import com.android.launcher3.icons.IconShape
 import com.android.launcher3.icons.IconThemeController
+import com.android.launcher3.openbook.iconpack.OpenBookIcons
 import com.android.launcher3.shapes.IconShapeModel.Companion.DEFAULT_ICON_RADIUS
 import com.android.launcher3.shapes.ShapesProvider
 import com.android.launcher3.util.DaggerSingletonObject
@@ -62,6 +63,8 @@ constructor(
     @Ui mainExecutor: LooperExecutor,
     overlayChangeHandler: OverlayChangeHandler,
     lifecycle: DaggerSingletonTracker,
+    // OpenBook: icon packs and one app's icon; their version is part of the theme code (OpenBookIcons).
+    val openBookIcons: OpenBookIcons,
 ) {
 
     private val _iconShapeData = MutableListenableRef(IconShape.EMPTY)
@@ -105,6 +108,7 @@ constructor(
         }
         prefs.addListener(prefListener, PREF_ICON_SHAPE)
         lifecycle.addCloseable(themePreference.forEach(mainExecutor) { verifyIconState() })
+        lifecycle.addCloseable(openBookIcons.addVersionListener { verifyIconState() })
         lifecycle.addCloseable {
             prefs.removeListener(prefListener, PREF_ICON_SHAPE)
             iconState.closeController()
@@ -182,7 +186,7 @@ constructor(
                 }
 
         val themeKey = themePreference.value
-        val themeCode = themeKey?.toString() ?: "no-theme"
+        val themeCode = (themeKey?.toString() ?: "no-theme") + openBookIcons.themeCodeSuffix()
 
         val iconControllerFactory =
             if (oldState?.themeCode == themeCode) {

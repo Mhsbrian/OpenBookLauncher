@@ -37,4 +37,15 @@
         launcher:logIdOn="613"
         launcher:logIdOff="614" />
 
+    <!-- OpenBook: icon packs and one app's icon. -->
+    <Preference
+        android:key="pref_openbook_icons"
+        android:title="@string/openbook_icons_title"
+        android:summary="@string/openbook_icons_summary"
+        android:persistent="false">
+        <intent
+            android:targetPackage="com.android.launcher3"
+            android:targetClass="com.android.launcher3.openbook.iconpack.IconsSettingsActivity" />
+    </Preference>
+
 </androidx.preference.PreferenceScreen>

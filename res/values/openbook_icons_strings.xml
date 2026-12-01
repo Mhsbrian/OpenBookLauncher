@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The OpenBook Authors
+  SPDX-License-Identifier: Apache-2.0
+
+  Home settings › Icons: icon packs and one app's icon (OpenBookIcons).
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Home settings row that opens the icon choices. -->
+    <string name="openbook_icons_title">Icons</string>
+    <!-- Summary of that row. -->
+    <string name="openbook_icons_summary">Icon pack, and any app\'s icon</string>
+
+    <!-- Header of the list of installed icon packs. -->
+    <string name="openbook_icon_pack_header">Icon pack</string>
+    <!-- The choice of no icon pack. -->
+    <string name="openbook_icon_pack_none">None</string>
+    <!-- Summary of that choice. -->
+    <string name="openbook_icon_pack_none_summary">The apps\' own icons, in the Style picked in Wallpaper &amp; style</string>
+    <!-- How many of the person's apps a pack draws, for example "6 of 19 apps". -->
+    <string name="openbook_icon_pack_coverage"><xliff:g id="covered" example="6">%1$d</xliff:g> of <xliff:g id="total" example="19">%2$d</xliff:g> apps</string>
+    <!-- Summary of the pack in use after it was uninstalled. -->
+    <string name="openbook_icon_pack_missing">Not installed. Apps show their own icons until it\'s back.</string>
+    <!-- Note under the pack list. -->
+    <string name="openbook_icon_pack_note">A pack replaces Minimal. Packs you install show up here; OpenBook never ships or downloads one.</string>
+
+    <!-- Header of the choice for apps the pack has no icon for. -->
+    <string name="openbook_uncovered_header">Apps the pack doesn\'t draw</string>
+    <!-- Draw those apps on the pack's backdrop. -->
+    <string name="openbook_uncovered_backdrop">On the pack\'s backdrop</string>
+    <!-- Draw those apps with their own icons. -->
+    <string name="openbook_uncovered_own">Their own icons</string>
+    <!-- The pack has no backdrop to draw those apps on. -->
+    <string name="openbook_uncovered_no_backdrop">This pack has no backdrop</string>
+
+    <!-- Header and row that open the list of apps to change one app's icon. -->
+    <string name="openbook_app_icon_header">One app\'s icon</string>
+    <!-- Summary of that row. -->
+    <string name="openbook_app_icon_summary">Give any app an icon from a pack, or a picture</string>
+    <!-- Marks an app whose icon was changed. -->
+    <string name="openbook_app_icon_changed">Changed</string>
+    <!-- Reset one app's icon to what the theme draws. -->
+    <string name="openbook_app_icon_theme">Use the theme\'s</string>
+    <!-- The app's own icon, even while a pack is in use. -->
+    <string name="openbook_app_icon_own">The app\'s own icon</string>
+    <!-- Choose the icon from one installed pack, for example "From Arc Icons…". -->
+    <string name="openbook_app_icon_from_pack">From <xliff:g id="pack" example="Arc Icons">%1$s</xliff:g>…</string>
+    <!-- Choose a picture as the icon. -->
+    <string name="openbook_app_icon_picture">Choose a picture…</string>
+    <!-- What never changes with an app's icon. -->
+    <string name="openbook_app_icon_note">Its name never changes, and permission, sign-in and install prompts always show its real icon.</string>
+    <!-- Search field over a pack's icons. -->
+    <string name="openbook_app_icon_search">Search the pack</string>
+    <!-- A chosen picture was refused. -->
+    <string name="openbook_app_icon_picture_refused">That picture can\'t be used. Choose a PNG, JPEG or WebP image of up to 8 MB.</string>
+</resources>
