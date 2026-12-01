@@ -261,6 +261,13 @@ constructor(
 
         val user = UserHandle.of(key.userId)
 
+        // OpenBook: in an icon style, a task's icon is its app's icon from the launcher's cache (IconLook).
+        if (IconLook.usesAppIcon(themeManagerWrapper.getIfReady())) {
+            IconLook.appIcon(ic, key.component, user)?.let {
+                return it
+            }
+        }
+
         // Load icon
         val icon = getIcon(desc, key.userId)
         val userInfo = UserCache.INSTANCE.get(context).getUserInfo(user)
