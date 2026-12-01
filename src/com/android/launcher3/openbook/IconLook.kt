@@ -13,6 +13,8 @@ import android.util.Log
 import androidx.annotation.WorkerThread
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags
+import com.android.launcher3.deviceprofile.DeviceProperties
+import com.android.launcher3.deviceprofile.WorkspaceProfile
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.IconCache
@@ -41,6 +43,9 @@ import java.util.concurrent.TimeoutException
  *   activity's icon. In Minimal, a mono layer made afresh can land on the other of the style's two tones (the
  *   luminance delta MonoThemedBitmap keeps), so one app showed light on the taskbar, in Overview and Alt-Tab and dark
  *   on the desktop and in All Apps. While a style is on, [appIcon] gives a task the launcher's own icon for its app.
+ *
+ * Names off hides the desktop's names only on a responsive grid in AOSP 17, and OpenBook's desktop grid isn't one, so
+ * the setting was stored and nothing changed. [withNamesHidden] applies it to the other grids.
  */
 object IconLook {
 
@@ -112,6 +117,21 @@ object IconLook {
         cache.getTitleAndIcon(info, CacheLookupFlag.DEFAULT_LOOKUP_FLAG.withThemeIcon())
         return info.bitmap.takeUnless { it.isLowRes || cache.isDefaultIcon(it, user) }
     }
+
+    /**
+     * [profile] with no names on the desktop when Wallpaper & style › Icons › Names is off: no text, no gap above it,
+     * no lines, as AOSP 17's responsive grid has it (WorkspaceProfile.createWorkspaceProfileResponsiveGrid). The cells
+     * keep their size, so no icon moves, and [WorkspaceProfile.isItemsLabelHidden] stays as it was, so the All Apps
+     * cells aren't resized.
+     */
+    @JvmStatic
+    fun withNamesHidden(profile: WorkspaceProfile, deviceProperties: DeviceProperties): WorkspaceProfile =
+        if (
+            deviceProperties.deviceConfiguration.isWorkspaceItemsLabelHidden &&
+                com.android.systemui.shared.Flags.workspaceItemsLabelHidden()
+        ) {
+            profile.copy(iconTextSizePx = 0, iconDrawablePaddingPx = 0, maxIconTextLineCount = 0)
+        } else profile
 
     /**
      * Whether a task's [icon] can be kept: there is none, or [newTaskIcon] made it for the style and shape in use now.

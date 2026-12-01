@@ -31,6 +31,7 @@ import com.android.launcher3.Utilities.pxFromSp
 import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.calculateCellSize
 import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.calculateHotseatBarSizePx
 import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.insetPadding
+import com.android.launcher3.openbook.IconLook
 import com.android.launcher3.testing.shared.ResourceUtils.INVALID_RESOURCE_HANDLE
 import com.android.launcher3.testing.shared.ResourceUtils.pxFromDp
 import kotlin.math.max
@@ -663,6 +664,9 @@ object WorkspaceProfileNonResponsiveFactory {
             workspaceProfile =
                 workspaceProfile.calculateAndSetWorkspaceVerticalPadding(context, inv)
         }
+
+        // OpenBook: Wallpaper & style's Names off hides the desktop's names on this grid too (IconLook).
+        workspaceProfile = IconLook.withNamesHidden(workspaceProfile, deviceProperties)
 
         // We also need to update WorkspacePadding and CellLayoutPadding, keeping it in a
         // different method to make it easier to keep track
