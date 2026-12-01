@@ -432,4 +432,36 @@ public class AppFilterTest {
         assertEquals(50_000, g.size());
         assertTrue("took " + ms + " ms", ms < 3000);
     }
+
+    // ---- /icon_theme writes: all of it or none ----------------------------------------------------
+
+    private static boolean write(String value, String uncovered) {
+        return IconThemeWrite.valid(value, uncovered, "org.example.installed"::equals);
+    }
+
+    @Test
+    public void themeWriteWithAMissingPackChangesNothing() {
+        // The regression: an uninstalled pack with a changed uncovered mode was half-applied.
+        assertFalse(write("pack:org.example.missing", "own"));
+        assertFalse(write("pack:org.example.missing", "backdrop"));
+        assertFalse(write("pack:org.example.missing", null));
+        assertFalse(write("pack:", "own"));
+    }
+
+    @Test
+    public void themeWriteWithABadPartChangesNothing() {
+        assertFalse(write("default", "sideways"));
+        assertFalse(write("pack:org.example.installed", "sideways"));
+        assertFalse(write("fancy", "own"));
+        assertFalse(write("fancy", null));
+        assertFalse(write(null, null));
+    }
+
+    @Test
+    public void themeWritesThatApply() {
+        assertTrue(write("default", null));
+        assertTrue(write("minimal", "own"));
+        assertTrue(write("pack:org.example.installed", "own"));
+        assertTrue(write(null, "backdrop"));
+    }
 }

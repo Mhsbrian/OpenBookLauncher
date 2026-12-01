@@ -112,9 +112,11 @@ constructor(
                 PATH_ICON_THEME -> {
                     val value = values.getAsString(COL_VALUE)
                     val uncovered = values.getAsString(COL_UNCOVERED)
-                    (value == null && uncovered == null).not() &&
-                        (uncovered == null || icons.setUncovered(uncovered)) &&
-                        (value == null || icons.setStyle(value))
+                    // All of the write or none: check both parts before applying either. The style
+                    // goes first, since only it can still fail (a pack removed in between).
+                    IconThemeWrite.valid(value, uncovered) { icons.packs.get(it) != null } &&
+                        (value == null || icons.setStyle(value)) &&
+                        (uncovered == null || icons.setUncovered(uncovered))
                 }
                 PATH_APP_ICONS -> {
                     val cn = values.getAsString(COL_COMPONENT)?.let(ComponentName::unflattenFromString)
@@ -201,7 +203,9 @@ constructor(
         if (!candidate && !icons.hasChosenIcon(cn, user)) {
             throw FileNotFoundException("$cn draws its own icon")
         }
-        val key = "$cn|${user.identifier}|$size|$shape|$style|${icons.version}|${themeManager.iconState.iconMask}|${icons.style()}"
+        // The day too: a pack's calendar draws today's date, in any style asked for.
+        val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH)
+        val key = "$cn|${user.identifier}|$size|$shape|$style|${icons.version}|${themeManager.iconState.iconMask}|${icons.style()}|$day"
         pngs.get(key)?.let { return it }
         val bitmap = render(cn, user, size, shape, style ?: icons.style()) ?: throw FileNotFoundException("$cn")
         val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # OpenBook Launcher's JVM unit tests: the code in com.android.launcher3.openbook that needs no Android framework
-# (today the icon-pack parser and its limits), compiled with javac and run with JUnit 4. Launcher3 itself only builds
-# inside an AOSP tree, so these sources are compiled on their own.
+# (today the icon-pack parser, its limits and the check on /icon_theme writes), compiled with javac and run with
+# JUnit 4. Launcher3 itself only builds inside an AOSP tree, so these sources are compiled on their own.
 #
 # usage: openbook/ci/unit-tests.sh [JAR_DIR]
 #
@@ -36,6 +36,7 @@ cp=${cp#:}
 src=(
   "$root/src/com/android/launcher3/openbook/iconpack/AppFilter.java"
   "$root/src/com/android/launcher3/openbook/iconpack/IconImageLimits.java"
+  "$root/src/com/android/launcher3/openbook/iconpack/IconThemeWrite.java"
 )
 mapfile -t tests < <(find "$root/openbook/tests/src" -name '*Test.java' | sort)
 classes=$(mktemp -d)

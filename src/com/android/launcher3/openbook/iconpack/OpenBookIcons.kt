@@ -32,7 +32,6 @@ import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.graphics.theme.ThemePreference
 import com.android.launcher3.graphics.theme.ThemePreference.Companion.MONO_THEME_VALUE
 import com.android.launcher3.graphics.theme.ThemePreference.ThemeValue
-import com.android.launcher3.icons.IconChangeTracker
 import com.android.launcher3.icons.IconProvider
 import com.android.launcher3.logging.StatsLogManager.StatsLogger
 import com.android.launcher3.graphics.theme.IconThemeFactory
@@ -83,7 +82,6 @@ constructor(
     @ApplicationContext private val context: Context,
     private val prefs: LauncherPrefs,
     private val themePreference: ThemePreference,
-    private val iconChangeTracker: IconChangeTracker,
     @Ui mainExecutor: LooperExecutor,
     lifecycle: DaggerSingletonTracker,
 ) {
@@ -102,6 +100,7 @@ constructor(
         private set
 
     private var lastStyle = style()
+    @Volatile private var lastDay = today()
 
     /** The pack most recently in use, kept when Minimal or Default replaces it. */
     @Volatile var lastPack: String? = packInUse()
@@ -435,15 +434,25 @@ constructor(
         if (intent.action != Intent.ACTION_PACKAGE_CHANGED) notifyObservers(PATH_ICON_PACKS, PATH_ICON_THEME)
     }
 
+    /**
+     * A new day changes a calendar the pack in use draws: the version is bumped, so the launcher
+     * redraws it, and `/icon` and its observers move to the new day's icon.
+     */
     private fun onDayChanged() {
+        val day = today()
+        if (day == lastDay) return
+        lastDay = day
         val pkg = packInUse() ?: return
         val pack = packs.get(pkg) ?: return
-        launcherApps?.profiles?.forEach { user ->
-            launcherApps.getActivityList(null, user)
-                .map { it.componentName.packageName }
-                .distinct()
-                .filter { pack.filter.hasCalendar(it) }
-                .forEach { iconChangeTracker.notifyIconChanged(it, user) }
+        val drawsCalendar =
+            launcherApps?.profiles?.any { user ->
+                launcherApps.getActivityList(null, user).any {
+                    pack.filter.hasCalendar(it.componentName.packageName)
+                }
+            } ?: false
+        if (drawsCalendar) {
+            Log.i(TAG, "a new day: $pkg draws a calendar; redrawing icons")
+            bump()
         }
     }
 
