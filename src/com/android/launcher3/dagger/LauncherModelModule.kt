@@ -22,6 +22,8 @@ import com.android.launcher3.LifecycleTracker
 import com.android.launcher3.ModelReloader
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.graphics.ThemeManager.Companion.ICON_FACTORY_DAGGER_KEY
+import com.android.launcher3.openbook.iconpack.IconPackThemeFactory
+import com.android.launcher3.openbook.iconpack.OpenBookIcons
 import com.android.launcher3.graphics.theme.IconThemeFactory
 import com.android.launcher3.graphics.theme.MonoIconThemeFactory
 import com.android.launcher3.graphics.theme.MonoIconThemeFactory.MONO_FACTORY_ID
@@ -76,6 +78,14 @@ abstract class LauncherModelModule {
         @Named(ICON_FACTORY_DAGGER_KEY)
         @JvmStatic
         fun monoIconFactory(): IconThemeFactory = MonoIconThemeFactory
+
+        // OpenBook: icon packs are icon themes too (OpenBookIcons).
+        @Provides
+        @IntoMap
+        @StringKey(OpenBookIcons.PACK_FACTORY_ID)
+        @Named(ICON_FACTORY_DAGGER_KEY)
+        @JvmStatic
+        fun iconPackFactory(): IconThemeFactory = IconPackThemeFactory
 
         @Provides
         @JvmStatic

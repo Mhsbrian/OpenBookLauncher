@@ -53,10 +53,10 @@ object IconLook {
     private const val APP_ICON_WAIT_MS = 1000L
 
     /**
-     * The look a task icon was made for. Both parts are compared by identity: [ThemeManager] replaces each when it
-     * changes.
+     * The look a task icon was made for. Shape and style are compared by identity: [ThemeManager] replaces each when
+     * it changes. The theme code also changes with an icon pack and with every change to one app's icon.
      */
-    private class Look(val shape: IconShape?, val style: IconThemeController?)
+    private class Look(val shape: IconShape?, val style: IconThemeController?, val code: String)
 
     private val taskIcons: MutableMap<Drawable, Look> = Collections.synchronizedMap(WeakHashMap())
 
@@ -81,9 +81,13 @@ object IconLook {
         return info.newIcon(context, flags, look.shape).also { taskIcons[it] = look }
     }
 
-    /** Whether a task's icon is its app's icon from the launcher's cache ([appIcon]): while a style is on. */
+    /**
+     * Whether a task's icon is its app's icon from the launcher's cache ([appIcon]): while a style is on, and while an
+     * icon pack or one app's icon may change it. Otherwise Overview and Alt-Tab would draw the app's own.
+     */
     @JvmStatic
-    fun usesAppIcon(themeManager: ThemeManager?): Boolean = themeManager?.themeController != null
+    fun usesAppIcon(themeManager: ThemeManager?): Boolean =
+        themeManager != null && (themeManager.themeController != null || themeManager.openBookIcons.isActive())
 
     /**
      * The launcher's own icon for the app of a task whose activity is [component], as the desktop and All Apps draw
@@ -141,12 +145,13 @@ object IconLook {
         if (icon == null || themeManager == null) return true
         val made = taskIcons[icon] ?: return false
         val now = current(themeManager)
-        return made.shape === now.shape && made.style === now.style
+        return made.shape === now.shape && made.style === now.style && made.code == now.code
     }
 
     private fun current(themeManager: ThemeManager) =
         Look(
             if (Flags.enableLauncherIconShapes()) themeManager.iconShapeData.value else null,
             themeManager.themeController,
+            themeManager.iconState.themeCode,
         )
 }

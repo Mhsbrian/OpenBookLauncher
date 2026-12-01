@@ -18,6 +18,7 @@ package com.android.launcher3.icons
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.ComponentInfo
 import android.content.pm.PackageItemInfo
 import android.content.res.Resources.NotFoundException
 import android.graphics.drawable.AdaptiveIconDrawable
@@ -30,6 +31,7 @@ import com.android.launcher3.graphics.ShapeDelegate.Circle
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.cache.CachingLogic
 import com.android.launcher3.icons.cache.LauncherActivityCachingLogic
+import com.android.launcher3.openbook.iconpack.OpenBookIcons
 import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.Executors.MODEL_EXECUTOR
@@ -52,6 +54,7 @@ constructor(
     private val modelProvider: Provider<LauncherModel>,
     private val iconChangeTracker: IconChangeTracker,
     private val iconCacheProvider: Provider<IconCache>,
+    private val openBookIcons: OpenBookIcons,
     pluginManagerWrapper: PluginManagerWrapper,
     lifecycle: DaggerSingletonTracker,
 ) : LauncherIconProvider(ctx, themeManager), PluginListener<IconProcessorPlugin> {
@@ -67,7 +70,16 @@ constructor(
         mSystemState.withAdditionalValues(
             (appInfo.sourceDir?.hashCode() ?: 0).toString(),
             appInfo.longVersionCode.toString(),
+            // OpenBook: the day, for an app an icon pack draws with a calendar's day icons.
+            *listOfNotNull(openBookIcons.stateExtra(appInfo)).toTypedArray(),
         )
+
+    // OpenBook: an icon pack's or a chosen icon instead of the app's own (OpenBookIcons).
+    override fun getIcon(info: ComponentInfo, iconDpi: Int): Drawable =
+        openBookIcons.drawableFor(info, iconDpi) ?: super.getIcon(info, iconDpi)
+
+    override fun getIcon(info: ApplicationInfo, iconDpi: Int): Drawable =
+        openBookIcons.drawableFor(info, iconDpi) ?: super.getIcon(info, iconDpi)
 
     override fun loadPackageIcon(
         info: PackageItemInfo,

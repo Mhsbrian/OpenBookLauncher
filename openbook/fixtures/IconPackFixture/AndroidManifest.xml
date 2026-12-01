@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The OpenBook Authors
+  SPDX-License-Identifier: Apache-2.0
+
+  OpenBook Test Icons, version 1: a test icon pack for OpenBook Launcher (gen.py). Never part of an image.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.openbook.fixture.iconpack"
+    android:versionCode="1"
+    android:versionName="1">
+    <application
+        android:label="@string/app_name"
+        android:icon="@drawable/settings"
+        android:hasCode="false">
+        <!-- Launchers find icon packs by these actions. No code runs: the activity is only declared. -->
+        <activity
+            android:name="android.app.Activity"
+            android:label="@string/app_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="org.adw.launcher.THEMES" />
+                <action android:name="com.novalauncher.THEME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
