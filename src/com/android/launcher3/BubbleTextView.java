@@ -99,6 +99,7 @@ import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.openbook.IconLook;
 import com.android.launcher3.openbook.TaskbarIconDecor;
 import com.android.launcher3.openbook.TwoLineLabels;
 import com.android.launcher3.popup.IconViewController;
@@ -700,7 +701,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     protected boolean shouldUseTheme() {
         return mDisplay == DISPLAY_WORKSPACE || mDisplay == DISPLAY_FOLDER
-                || mDisplay == DISPLAY_TASKBAR;
+                || mDisplay == DISPLAY_TASKBAR || IconLook.inAllApps(mDisplay);
     }
 
     /**

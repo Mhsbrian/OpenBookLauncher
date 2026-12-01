@@ -35,6 +35,7 @@ import com.android.launcher3.icons.BaseIconFactory.IconOptions
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.IconCache
 import com.android.launcher3.icons.cache.AppInfoCachingLogic
+import com.android.launcher3.openbook.IconLook
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.util.CancellableTask
 import com.android.launcher3.util.DaggerSingletonTracker
@@ -61,7 +62,7 @@ constructor(
     @ApplicationContext private val context: Context,
     displayController: DisplayController,
     private val dispatcherProvider: DispatcherProvider,
-    themeManagerWrapper: PostUnlockObject<ThemeManager>,
+    private val themeManagerWrapper: PostUnlockObject<ThemeManager>,
     private val launcherIconCache: PostUnlockObject<IconCache>,
     @Ui private val uiExecutor: Executor,
     daggerSingletonTracker: DaggerSingletonTracker,
@@ -104,6 +105,9 @@ constructor(
     }
 
     override suspend fun getIcon(task: Task): TaskCacheEntry {
+        // OpenBook: an icon made for another icon style or shape is made again (IconLook).
+        val themeManager = themeManagerWrapper.getIfReady()
+        if (!IconLook.isCurrent(task.icon, themeManager)) task.icon = null
         task.icon?.let { icon ->
             // Nothing to load, the icon is already loaded
             return TaskCacheEntry(icon, task.titleDescription ?: "", task.title ?: "")
@@ -111,18 +115,18 @@ constructor(
 
         // Return from cache if present
         bitmapInfoCache.getAndInvalidateIfModified(task.key)?.let {
-            return it.toTaskCacheEntry(context)
+            return it.toTaskCacheEntry(context, themeManager)
         }
 
         return withContext(dispatcherProvider.ioBackground) {
             val entry =
                 getBitmapInfoCacheEntry(task)
                     .apply {
-                        task.icon = bitmapInfo.newIcon(context)
+                        task.icon = IconLook.newTaskIcon(context, bitmapInfo, themeManager)
                         task.titleDescription = contentDescription
                         task.title = title
                     }
-                    .toTaskCacheEntry(context)
+                    .toTaskCacheEntry(context, themeManager)
             dispatchIconUpdate(task.key.id)
             return@withContext entry
         }
@@ -139,6 +143,9 @@ constructor(
         callbackExecutor: Executor,
         callback: GetTaskIconCallback,
     ): CancellableTask<*>? {
+        // OpenBook: an icon made for another icon style or shape is made again (IconLook).
+        val themeManager = themeManagerWrapper.getIfReady()
+        if (!IconLook.isCurrent(task.icon, themeManager)) task.icon = null
         task.icon?.let {
             // Nothing to load, the icon is already loaded
             callbackExecutor.execute {
@@ -151,7 +158,7 @@ constructor(
             bitmapInfo,
             title,
             contentDescription ->
-            val icon = bitmapInfo.newIcon(context)
+            val icon = IconLook.newTaskIcon(context, bitmapInfo, themeManager)
             task.icon = icon
             callback.onTaskIconReceived(icon, title, contentDescription)
         }
@@ -254,6 +261,13 @@ constructor(
 
         val user = UserHandle.of(key.userId)
 
+        // OpenBook: in an icon style, a task's icon is its app's icon from the launcher's cache (IconLook).
+        if (IconLook.usesAppIcon(themeManagerWrapper.getIfReady())) {
+            IconLook.appIcon(ic, key.component, user)?.let {
+                return it
+            }
+        }
+
         // Load icon
         val icon = getIcon(desc, key.userId)
         val userInfo = UserCache.INSTANCE.get(context).getUserInfo(user)
@@ -304,8 +318,12 @@ constructor(
         val contentDescription: String = "",
         val title: String = "",
     ) {
-        fun toTaskCacheEntry(context: Context): TaskCacheEntry {
-            return TaskCacheEntry(bitmapInfo.newIcon(context), contentDescription, title)
+        fun toTaskCacheEntry(context: Context, themeManager: ThemeManager?): TaskCacheEntry {
+            return TaskCacheEntry(
+                IconLook.newTaskIcon(context, bitmapInfo, themeManager),
+                contentDescription,
+                title,
+            )
         }
     }
 
