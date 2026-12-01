@@ -51,6 +51,7 @@ import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.graphics.GridCustomizationsProxy;
+import com.android.launcher3.openbook.ThemesDesk;
 import com.android.launcher3.preview.PreviewContext.PreviewAppComponent;
 import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.Themes;
@@ -178,6 +179,8 @@ public class PreviewSurfaceRenderer {
         mViewRoot = new FrameLayout(mPreviewContext);
         mAppComponent = (PreviewAppComponent) LauncherComponentProvider.get(mPreviewContext);
         mLifeCycleTracker.add(mPreviewContext::onDestroy);
+        // OPENBOOK (ANAL-488): the shape and icon style a request previews, in this preview's own preferences.
+        ThemesDesk.applyIconLook(bundle, getCustomizationDelegate());
 
         // Initialize events related to display of existing items
         mAppComponent.getModelInitializer().initializeDisplayEvents(mAppComponent.getModel());

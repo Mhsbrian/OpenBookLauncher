@@ -54,6 +54,7 @@ import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.LauncherAppSingleton;
 import com.android.launcher3.deviceprofile.parser.GridOption;
 import com.android.launcher3.graphics.theme.ThemePreference;
+import com.android.launcher3.openbook.ThemesDesk;
 import com.android.launcher3.openbook.iconpack.IconPackPaths;
 import com.android.launcher3.preview.PreviewLifecycleObserver;
 import com.android.launcher3.preview.PreviewSurfaceRenderer;
@@ -272,6 +273,9 @@ public class GridCustomizationsProxy implements ProxyProvider {
                         mPrefs.get(LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN);
                 cursor.newRow().add(BOOLEAN_VALUE, isWorkspaceItemsLabelHidden ? 1 : 0);
                 return cursor;
+            case ThemesDesk.PINNED_APPS: // OPENBOOK (ANAL-488): a desk's taskbar in OpenBook Themes
+                return ThemesDesk.pinnedApps(
+                        LauncherAppState.getInstance(mContext).getModel().getModelDbController());
             default: {
                 Log.d(TAG, "query: path=" + path + " not found, returning null.");
                 return null;
@@ -391,9 +395,12 @@ public class GridCustomizationsProxy implements ProxyProvider {
             return result;
         } catch (Exception e) {
             Log.e(TAG, "Unable to generate preview", e);
+            return null;
+        } finally {
+            // OPENBOOK (ANAL-488): release the renderer after a capture too, not only after an error. A one-shot
+            // bitmap has no host to release it later, so each card used to keep one renderer alive.
+            MAIN_EXECUTOR.execute(lifeCycleTracker::executeAllAndDestroy);
         }
-        MAIN_EXECUTOR.execute(lifeCycleTracker::executeAllAndDestroy);
-        return null;
     }
 
     private synchronized Bundle getPreview(Bundle request) {
