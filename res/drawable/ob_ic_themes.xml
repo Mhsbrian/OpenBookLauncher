@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The OpenBook Authors
+  SPDX-License-Identifier: Apache-2.0
+
+  OpenBook's desktop menu: Themes (OpenBook Themes, ANAL-488). Its mark: three sheets, fanned
+  (docs/themes-design.md §2). OpenBook's own drawing.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:pivotX="12" android:pivotY="20" android:rotation="-16">
+        <path
+            android:pathData="M8.5,4h7a1.5,1.5 0 0 1 1.5,1.5v11a1.5,1.5 0 0 1 -1.5,1.5h-7a1.5,1.5 0 0 1 -1.5,-1.5v-11a1.5,1.5 0 0 1 1.5,-1.5z"
+            android:strokeWidth="1.6"
+            android:strokeColor="@android:color/white"
+            android:fillColor="#00000000"/>
+    </group>
+    <group android:pivotX="12" android:pivotY="20" android:rotation="16">
+        <path
+            android:pathData="M8.5,4h7a1.5,1.5 0 0 1 1.5,1.5v11a1.5,1.5 0 0 1 -1.5,1.5h-7a1.5,1.5 0 0 1 -1.5,-1.5v-11a1.5,1.5 0 0 1 1.5,-1.5z"
+            android:strokeWidth="1.6"
+            android:strokeColor="@android:color/white"
+            android:fillColor="#00000000"/>
+    </group>
+    <path
+        android:pathData="M8.5,3h7a1.5,1.5 0 0 1 1.5,1.5v12a1.5,1.5 0 0 1 -1.5,1.5h-7a1.5,1.5 0 0 1 -1.5,-1.5v-12a1.5,1.5 0 0 1 1.5,-1.5z"
+        android:fillColor="@android:color/white"/>
+</vector>

@@ -6,6 +6,7 @@ package com.android.launcher3.openbook
 
 import android.animation.Animator
 import android.animation.AnimatorSet
+import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -252,27 +253,41 @@ object OpenBookMenu {
     }
 
     /**
-     * The desktop's items in design §4's order: Wallpaper and style, Widgets (and Edit home screen where AOSP offers
-     * it), a divider, Display settings, Home screen settings, then whatever else AOSP adds (a new folder). The All apps
+     * The desktop's items in design §4's order: Wallpaper and style, Themes (when the image has OpenBook Themes),
+     * Widgets (and Edit home screen where AOSP offers it), a divider, Display settings, Home screen settings, then whatever else AOSP adds (a new folder). The All apps
      * item is left out: the taskbar's apps pill and Meta open All Apps on a desk.
      */
     @JvmStatic
-    fun desktopItems(aosp: List<PopupData>): List<PopupData> {
+    fun desktopItems(context: Context, aosp: List<PopupData>): List<PopupData> {
         val display = PopupData(R.drawable.ob_ic_display, R.string.ob_mn_display_settings, PopupCategory.SYSTEM_SHORTCUT)
         { ac, _, _ ->
             ac.asContext().startActivity(
                 Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
         }
+        // OpenBook Themes (ANAL-488), right after Wallpaper and style, when the image has it.
+        val themes = PopupData(R.drawable.ob_ic_themes, R.string.ob_mn_themes, PopupCategory.SYSTEM_SHORTCUT)
+        { ac, _, _ ->
+            ac.asContext().startActivity(Intent().setComponent(THEMES).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
         val kept = aosp.filter { it.labelResId != R.string.all_apps_button_label }
-        val first = kept.filter { it.labelResId in DESKTOP_FIRST_GROUP }
+        val first = kept.filter { it.labelResId in DESKTOP_FIRST_GROUP }.flatMap {
+            if (it.labelResId == R.string.styles_wallpaper_button_text && themesInstalled(context)) listOf(it, themes)
+            else listOf(it)
+        }
         val settings = kept.filter { it.labelResId == R.string.settings_button_text }
         val others = kept.filter { it.labelResId !in DESKTOP_FIRST_GROUP && it.labelResId != R.string.settings_button_text }
         return first + display + settings + others
     }
 
+    private val THEMES = ComponentName("dev.openbook.themes", "dev.openbook.themes.app.ThemesActivity")
+
+    private fun themesInstalled(context: Context) =
+        context.packageManager.resolveActivity(Intent().setComponent(THEMES), 0) != null
+
     private val DESKTOP_FIRST_GROUP =
-        setOf(R.string.styles_wallpaper_button_text, R.string.widget_button_text, R.string.edit_home_screen)
+        setOf(R.string.styles_wallpaper_button_text, R.string.ob_mn_themes, R.string.widget_button_text,
+            R.string.edit_home_screen)
 
     /**
      * An app icon's menu in a launcher window (All Apps, the desktop): at the pointer when right-clicked, under the
