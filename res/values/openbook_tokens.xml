@@ -197,6 +197,8 @@
     <string name="ob_aa_no_results" translatable="false">No apps match “%1$s”</string>
     <!-- §4 Menus. -->
     <string name="ob_mn_display_settings" translatable="false">Display settings</string>
+    <!-- The desktop menu's way into OpenBook Themes (ANAL-488). -->
+    <string name="ob_mn_themes">Themes</string>
     <string name="ob_mn_close_windows" translatable="false">Close %1$d windows</string>
     <string name="ob_mn_hint_middle_click" translatable="false">Middle-click</string>
     <string name="ob_mn_window_number" translatable="false">%1$s (%2$d)</string>

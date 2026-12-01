@@ -2419,7 +2419,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         PopupContainer.Companion.showForMenuItems(
                 this,
                 getRootView(),
-                openBook ? OpenBookMenu.desktopItems(WorkspaceLongPressOptions.getAll(this))
+                openBook ? OpenBookMenu.desktopItems(this, WorkspaceLongPressOptions.getAll(this))
                         : WorkspaceLongPressOptions.getAll(this),
                 pos,
                 openBook ? OpenBookMenu.desktop(this, x, y) : null
