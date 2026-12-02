@@ -26,6 +26,7 @@ import androidx.annotation.WorkerThread
 import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.Utilities
 import com.android.launcher3.dagger.ApplicationContext
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.graphics.ShapeDelegate
@@ -61,7 +62,14 @@ import javax.inject.Inject
  * | `/icon_theme` | `value` (`default`, `minimal`, `pack:<package>`), `uncovered` (`backdrop`, `own`), `pack_installed` | `value` and/or `uncovered` |
  * | `/app_icons` | `user`, `component`, `icon` (`pack:<package>/<drawable>`, `image:<sha256>`, `own`) | `component`, optional `user`, `icon` (empty or absent clears); a picture by opening `/app_icons?component=…[&user=…]` for writing |
  * | `/icon?component=…&size=…[&user=…][&shape=…&style=…]` | the icon as a PNG; without `shape` and `style`, not found when the app draws its own | n/a |
- * | `/icons_version` | `version`; observers are notified when it changes | n/a |
+ * | `/icons_version` | `version`, and `chosen` (1 while any icon is chosen); observers are notified when it changes | n/a |
+ *
+ * For the surfaces outside the launcher (ANAL-490), `/icon` also takes:
+ * - `package=…` in place of `component=…`: the app as a whole, drawn as the launcher activity that
+ *   stands for it ([OpenBookIcons.appComponent]); not found when it has none;
+ * - `inherit=1` with `component=…`: the activity draws its app's icon, so an activity that isn't a
+ *   launcher activity, and has no choice of its own, is drawn as its app ([OpenBookIcons.iconComponent]);
+ * - `badge=0`: no work-profile badge, for a surface that adds its own.
  *
  * `own` for one app is an addition to the design's table: the app's own icon even while a pack is
  * in use, as Themes's "one app's icon" offers it. Writes need what the provider asks today
@@ -80,6 +88,7 @@ constructor(
 ) {
 
     private val pngs = LruCache<String, ByteArray>(64)
+    private val debuggable by lazy { Utilities.getSystemProperty("ro.debuggable", "0") == "1" }
     private val launcherApps = context.getSystemService(LauncherApps::class.java)!!
 
     /** Whether [path] is one of these. */
@@ -100,7 +109,10 @@ constructor(
                 MatrixCursor(arrayOf(COL_USER, COL_COMPONENT, COL_ICON)).apply {
                     icons.appIcons().forEach { (user, cn, v) -> addRow(arrayOf(user, cn.flattenToString(), v)) }
                 }
-            PATH_ICONS_VERSION -> MatrixCursor(arrayOf(COL_VERSION)).apply { addRow(arrayOf(icons.version)) }
+            PATH_ICONS_VERSION ->
+                MatrixCursor(arrayOf(COL_VERSION, COL_CHOSEN)).apply {
+                    addRow(arrayOf(icons.version, if (icons.hasChoices()) 1 else 0))
+                }
             else -> null
         }
 
@@ -193,21 +205,34 @@ constructor(
     // ---- /icon ----------------------------------------------------------------------------------
 
     private fun iconPng(uri: Uri): ByteArray {
-        val cn = uri.getQueryParameter("component")?.let(ComponentName::unflattenFromString)
-            ?: throw FileNotFoundException("component")
+        testDelay()
         val user = userOf(uri.getQueryParameter("user")?.toIntOrNull()) ?: throw FileNotFoundException("user")
+        val pkg = uri.getQueryParameter("package")
+        val asked =
+            if (pkg != null) {
+                icons.appComponent(pkg, user) ?: throw FileNotFoundException("$pkg has no launcher activity")
+            } else {
+                uri.getQueryParameter("component")?.let(ComponentName::unflattenFromString)
+                    ?: throw FileNotFoundException("component")
+            }
         val size = (uri.getQueryParameter("size")?.toIntOrNull() ?: idp.iconBitmapSize).coerceIn(MIN_SIZE, MAX_SIZE)
         val shape = uri.getQueryParameter("shape")
         val style = uri.getQueryParameter("style")
+        val badge = uri.getQueryParameter("badge") != "0"
         val candidate = shape != null || style != null
+        val cn =
+            if (candidate || pkg != null) asked
+            else
+                icons.iconComponent(asked, user, uri.getQueryParameter("inherit") == "1")
+                    ?: throw FileNotFoundException("$asked draws an icon of its own")
         if (!candidate && !icons.hasChosenIcon(cn, user)) {
             throw FileNotFoundException("$cn draws its own icon")
         }
         // The day too: a pack's calendar draws today's date, in any style asked for.
         val day = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_MONTH)
-        val key = "$cn|${user.identifier}|$size|$shape|$style|${icons.version}|${themeManager.iconState.iconMask}|${icons.style()}|$day"
+        val key = "$cn|${user.identifier}|$size|$shape|$style|$badge|${icons.version}|${themeManager.iconState.iconMask}|${icons.style()}|$day"
         pngs.get(key)?.let { return it }
-        val bitmap = render(cn, user, size, shape, style ?: icons.style()) ?: throw FileNotFoundException("$cn")
+        val bitmap = render(cn, user, size, shape, style ?: icons.style(), badge) ?: throw FileNotFoundException("$cn")
         val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         bitmap.recycle()
         pngs.put(key, png)
@@ -216,10 +241,17 @@ constructor(
 
     /**
      * [component]'s icon at [size] pixels as the launcher would draw it in [style] and the shape
-     * [shapeKey] (the one picked when null).
+     * [shapeKey] (the one picked when null), with [user]'s badge unless [badge] is false.
      */
     @WorkerThread
-    fun render(component: ComponentName, user: UserHandle, size: Int, shapeKey: String?, style: String): Bitmap? {
+    fun render(
+        component: ComponentName,
+        user: UserHandle,
+        size: Int,
+        shapeKey: String?,
+        style: String,
+        badge: Boolean = true,
+    ): Bitmap? {
         val info = activityInfo(component, user) ?: return null
         val density = idp.fillResIconDpi
         val minimal = style == STYLE_MINIMAL
@@ -243,7 +275,8 @@ constructor(
                 val icon =
                     bitmapInfo.newIcon(
                         context,
-                        if (minimal) BitmapInfo.FLAG_THEMED else 0,
+                        (if (minimal) BitmapInfo.FLAG_THEMED else 0) or
+                            (if (badge) 0 else BitmapInfo.FLAG_NO_BADGE),
                         generateIconShape(size, shape.getPath(size.toFloat())),
                     )
                 icon.setBounds(0, 0, size, size)
@@ -289,6 +322,17 @@ constructor(
         }
     }
 
+    /**
+     * A test hook for the surfaces outside the launcher (ANAL-490): on a debuggable build,
+     * `debug.openbook.icons.delay_ms` holds every `/icon` answer back, so a check can show that a
+     * surface draws the app's own icon after 50 ms and then the chosen one. A `user` build ignores it.
+     */
+    private fun testDelay() {
+        if (!debuggable) return
+        val ms = Utilities.getSystemProperty(PROP_DELAY, "0").toLongOrNull() ?: return
+        if (ms in 1..10_000) Thread.sleep(ms)
+    }
+
     /** The user [id] names, the launcher's own when null; null when it isn't one of this user's profiles. */
     private fun userOf(id: Int?): UserHandle? {
         if (id == null) return Process.myUserHandle()
@@ -299,6 +343,7 @@ constructor(
         private const val TAG = "IconPackPaths"
         private const val MIN_SIZE = 16
         private const val MAX_SIZE = 512
+        private const val PROP_DELAY = "debug.openbook.icons.delay_ms"
 
         const val COL_PACKAGE = "package"
         const val COL_TITLE = "title"
@@ -313,6 +358,7 @@ constructor(
         const val COL_COMPONENT = "component"
         const val COL_ICON = "icon"
         const val COL_VERSION = "version"
+        const val COL_CHOSEN = "chosen"
         /** With `icon_themed`, the style Wallpaper & style picked: `default`, `minimal` or `pack`. */
         const val KEY_PICKER_STYLE = "openbook_icon_style"
 

@@ -92,7 +92,8 @@ constructor(
     private val isPreview = context is SandboxContext
     private val listeners = CopyOnWriteArrayList<Runnable>()
     private val ownIcons = IconProvider(context)
-    private val singleActivity = ConcurrentHashMap<String, Boolean>()
+    /** Each app's launcher activities by `user|package`, the one that stands for the app first. */
+    private val launcherActivities = ConcurrentHashMap<String, List<ComponentName>>()
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
 
     @Volatile private var appIcons: Map<String, String> = readAppIcons()
@@ -313,6 +314,14 @@ constructor(
     fun isActive(): Boolean = packInUse() != null || appIcons.isNotEmpty()
 
     /**
+     * Whether any icon is chosen now: a pack in use that is installed, or one app's icon other than
+     * [OWN]. Unlike the version, which only grows, this is false again after going back to Default,
+     * so the surfaces outside the launcher can skip `/icon` altogether (ANAL-490).
+     */
+    fun hasChoices(): Boolean =
+        packInUse()?.let { packs.isInstalled(it) } == true || appIcons.values.any { it != OWN }
+
+    /**
      * The icon to draw for activity [info] instead of the app's own, or null to draw the app's own.
      * [style] is the style to draw for, the one in use by default.
      */
@@ -396,9 +405,50 @@ constructor(
     }
 
     private fun isSingleActivity(pkg: String, user: UserHandle): Boolean =
-        singleActivity.getOrPut("${user.identifier}|$pkg") {
-            (launcherApps?.getActivityList(pkg, user)?.size ?: 0) == 1
+        launcherActivities(pkg, user).size == 1
+
+    /**
+     * [pkg]'s launcher activities for [user], as All Apps lists them. The first stands for the app as a
+     * whole: an activity that draws the app's own icon before one with an icon of its own, then by
+     * component name, so the choice doesn't depend on the order the system lists them in.
+     */
+    private fun launcherActivities(pkg: String, user: UserHandle): List<ComponentName> =
+        launcherActivities.getOrPut("${user.identifier}|$pkg") {
+            (launcherApps?.getActivityList(pkg, user) ?: emptyList())
+                .sortedWith(
+                    compareBy(
+                        { info ->
+                            val icon = info.activityInfo.icon
+                            if (icon == 0 || icon == info.applicationInfo.icon) 0 else 1
+                        },
+                        { info -> info.componentName.flattenToString() },
+                    )
+                )
+                .map { it.componentName }
         }
+
+    /** The launcher activity that stands for app [pkg] of [user], or null when it has none. */
+    fun appComponent(pkg: String, user: UserHandle): ComponentName? =
+        launcherActivities(pkg, user).firstOrNull()
+
+    /**
+     * Whose icon `/icon` draws for activity [component] outside the launcher (window headers, the
+     * splash screen, the share sheet; ANAL-490):
+     * - the activity itself when it has a choice of its own (`own` included, which ends the search)
+     *   or is one of its app's launcher activities;
+     * - else, with [inherit] (the activity draws its app's icon), the launcher activity that stands
+     *   for the app ([appComponent]);
+     * - else null: an activity with an icon of its own keeps it.
+     */
+    fun iconComponent(component: ComponentName, user: UserHandle, inherit: Boolean): ComponentName? {
+        if (appIcon(component, user) != null) return component
+        val activities = launcherActivities(component.packageName, user)
+        return when {
+            component in activities -> component
+            inherit -> activities.firstOrNull()
+            else -> null
+        }
+    }
 
     private fun picture(sha: String): Drawable? {
         if (!SHA256.matches(sha)) return null
@@ -424,7 +474,7 @@ constructor(
         val pkg = intent.data?.schemeSpecificPart ?: return
         val replacing = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
         if (replacing && intent.action != Intent.ACTION_PACKAGE_REPLACED) return
-        singleActivity.keys.removeIf { it.endsWith("|$pkg") }
+        launcherActivities.keys.removeIf { it.endsWith("|$pkg") }
         packs.invalidate(pkg)
         val used = pkg == packInUse() || appIcons.values.any { it.startsWith("$PACK_PREFIX$pkg/") }
         if (used) {
