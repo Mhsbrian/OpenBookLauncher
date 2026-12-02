@@ -78,6 +78,10 @@ class LauncherCustomizationProvider : ContentProviderProxy() {
         val uid = Binder.getCallingUid()
         // The app id is the uid within its user (UserHandle.PER_USER_RANGE).
         if (uid == Process.myUid() || uid % 100_000 < Process.FIRST_APPLICATION_UID) return
+        // A caller from another user reached this user's provider through content://<user>@…, which
+        // the system allows only with INTERACT_ACROSS_USERS: SystemUI drawing a second user's window.
+        // Looking its packages up from this user would need INTERACT_ACROSS_USERS_FULL here.
+        if (uid / 100_000 != Process.myUid() / 100_000) return
         val pm = ctx.packageManager
         val system =
             pm.getPackagesForUid(uid)?.any {
